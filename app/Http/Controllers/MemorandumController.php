@@ -242,8 +242,8 @@ class MemorandumController extends Controller
 
         $query->where(function($q) {
             $q->where('final_status', 'Pending')
-            ->orWhere('final_status', 'Declined')
-            ->orWhere('final_status', 'Approved');
+            ->orWhere('final_status', 'Declined');
+            // ->orWhere('final_status', 'Approved');
            
         });
 

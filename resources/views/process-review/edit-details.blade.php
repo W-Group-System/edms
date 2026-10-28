@@ -170,10 +170,10 @@
                             >
                             <select name="category"
                                     class="form-control-sm form-control edit-revision-category"
-                                    style="{{ old('type_of_request', $request->type_of_request) === 'New' ? 'display: none;' : '' }}"
-                                    {{ old('type_of_request', $request->type_of_request) === 'New' ? 'disabled' : '' }}
-                                    {{ old('type_of_request', $request->type_of_request) === 'New' ? '' : 'required' }}>
-                                <option value="" {{ old('type_of_request', $request->type_of_request) === '' || old('category', $request->type_of_document) == '' ? 'selected' : '' }}>Select an option</option>
+                                    style="{{ old('type_of_request', $request->type_of_request) === 'Revision' ? '' : 'display: none;' }}"
+                                    {{ old('type_of_request', $request->type_of_request) === 'Revision' ? '' : 'disabled' }}
+                                    {{ old('type_of_request', $request->type_of_request) === 'Revision' ? 'required' : '' }}>
+                                <option value="">Select an option</option>
                                 @foreach($document_types as $type)
                                     <option value="{{ $type->name }}" {{ old('category', $request->type_of_document) == $type->name ? 'selected' : '' }}>
                                         {{$type->code}} {{$type->name}}

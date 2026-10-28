@@ -12,7 +12,7 @@
     {{-- Card status --}}
     <div class="row">
 
-        {{-- Approved Counter --}}
+        {{-- Approved Counter
          <div class="col-lg-3">
             <div class="ibox">
                 <div class="ibox-title">
@@ -24,7 +24,7 @@
                     </h1>
                 </div>
             </div>
-        </div>
+        </div> --}}
         {{-- For Approval Counter --}}
         <div class="col-lg-3">
             <div class="ibox">
@@ -177,7 +177,7 @@
                                         @endif
                                     </td>
                                     <td>
-                                        @if($memo->status == 'Private' || $memo->status == 'Declined' || $memo->final_status == 'Declined')
+                                        @if( $memo->final_status == 'Declined')
                                             <span class="label label-danger">
                                                 Declined
                                             </span>
