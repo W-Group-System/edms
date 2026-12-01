@@ -75,7 +75,13 @@ class ProcessReviewController extends Controller
             $hasRequestAccess = false;
         }
 
-        if ($request->filled('reference_num')) {
+        if ($isLinkedChangeRequestViewer) {
+            $prr->where('reference_num', $request->input('reference_num'));
+        }
+
+        $countablePrr = $hasRequestAccess ? (clone $prr)->get() : collect();
+
+        if ($request->filled('reference_num') && !$isLinkedChangeRequestViewer) {
             $prr->where('reference_num', $request->input('reference_num'));
         }
 
@@ -83,7 +89,6 @@ class ProcessReviewController extends Controller
 
         // Fetch the results using ->get()
         $prr = $hasRequestAccess ? $prr->get() : collect();
-        $countablePrr = $prr;
         $statusCards = ['Pending', 'Returned', 'Ongoing', 'Completed', 'Cancelled'];
 
         $departments = Department::where('id', auth()->user()->department_id)->where('status', null)->get();
@@ -457,9 +462,18 @@ class ProcessReviewController extends Controller
                     $requestor = $prr->user;
 
                     try {
+                        if (!$requestor || !$requestor->email) {
+                            throw new \RuntimeException('Process review requestor email address is unavailable.');
+                        }
+
+                        Mail::send('email.process-review-completed', ['prr' => $prr], function ($message) use ($requestor) {
+                            $message->to($requestor->email, $requestor->name)
+                                ->subject('Process Review Request Completed');
+                        });
+
                         $preAssessment = new PreAssessment;
                         $preAssessment->control_code = $prr->control_code;
-                        $preAssessment->pre_assessment_id = $prr->reference_num;
+                        $preAssessment->process_review_id = $prr->reference_num;
                         $preAssessment->company_id = $prr->company_id;
                         $preAssessment->department_id = $prr->department_id;
                         $preAssessment->user_id = $prr->user_id;
@@ -499,82 +513,24 @@ class ProcessReviewController extends Controller
                             throw new \RuntimeException('Unable to save the change request.');
                         }
 
-                        $notificationIssues = [];
-                        if ($requestor && $requestor->email) {
-                            try {
-                                Mail::send('email.process-review-completed', ['prr' => $prr], function ($message) use ($requestor) {
-                                    $message->to($requestor->email, $requestor->name)
-                                        ->subject('Process Review Request Completed');
-                                });
-                            } catch (\Throwable $exception) {
-                                Log::error('Failed to send process review completion email.', [
-                                    'process_review_request_id' => $prr->id,
-                                    'user_id' => $requestor->id,
-                                    'exception' => $exception,
-                                ]);
-                                $notificationIssues[] = 'requestor email';
-                            }
-                        } else {
-                            Log::error('Process review requestor email address is unavailable.', [
-                                'process_review_request_id' => $prr->id,
-                                'user_id' => $requestor ? $requestor->id : null,
-                            ]);
-                            $notificationIssues[] = 'requestor email';
-                        }
+                         $user = User::where('role', 'Document Control Officer')->where('status', null)->pluck('id')->toArray();
+                         $dco = DepartmentDco::where('department_id', $prr->department_id)->whereIn('user_id', $user)->first();
 
-                        $userIds = User::where('role', 'Document Control Officer')
-                            ->whereNull('status')
-                            ->pluck('id')
-                            ->toArray();
-                        $dco = DepartmentDco::where('department_id', $prr->department_id)
-                            ->whereIn('user_id', $userIds)
-                            ->first();
+                         if ($dco != null)
+                         {
+                             $preAssessmentApprover = new PreAssessmentApprover;
+                             $preAssessmentApprover->pre_assessment_id = $preAssessment->id;
+                             $preAssessmentApprover->user_id = $dco->user_id;
+                             $preAssessmentApprover->status = "Pending";
+                             $preAssessmentApprover->start_date = date('Y-m-d');
+                             if (!$preAssessmentApprover->save()) {
+                                 throw new \RuntimeException('Unable to assign the pre-assessment approver.');
+                             }
 
-                        if ($dco) {
-                            $preAssessmentApprover = new PreAssessmentApprover;
-                            $preAssessmentApprover->pre_assessment_id = $preAssessment->id;
-                            $preAssessmentApprover->user_id = $dco->user_id;
-                            $preAssessmentApprover->status = "Pending";
-                            $preAssessmentApprover->start_date = date('Y-m-d');
-                            if (!$preAssessmentApprover->save()) {
-                                throw new \RuntimeException('Unable to assign the pre-assessment approver.');
-                            }
+                             $approvedRequestsNotif = User::where('id',$dco->user_id)->first();
 
-                            $approvedRequestsNotif = User::find($dco->user_id);
-                            if ($approvedRequestsNotif && $approvedRequestsNotif->email) {
-                                try {
-                                    $approvedRequestsNotif->notify(
-                                        new NewPreAssessment($preAssessment, "Pre-Assessment Approval")
-                                    );
-                                } catch (\Throwable $exception) {
-                                    Log::error('Failed to send pre-assessment approval notification.', [
-                                        'process_review_request_id' => $prr->id,
-                                        'pre_assessment_id' => $preAssessment->id,
-                                        'user_id' => $approvedRequestsNotif->id,
-                                        'exception' => $exception,
-                                    ]);
-                                    $notificationIssues[] = 'DCO notification';
-                                }
-                            } else {
-                                Log::error('Pre-assessment approver email address is unavailable.', [
-                                    'process_review_request_id' => $prr->id,
-                                    'pre_assessment_id' => $preAssessment->id,
-                                    'user_id' => $dco->user_id,
-                                ]);
-                                $notificationIssues[] = 'DCO notification';
-                            }
-                        } else {
-                            Log::error('No active document control officer is assigned to the process review department.', [
-                                'process_review_request_id' => $prr->id,
-                                'department_id' => $prr->department_id,
-                            ]);
-                            $notificationIssues[] = 'approval routing';
-                        }
-
-                        if ($notificationIssues) {
-                            Alert::warning('The pre-assessment and change request were saved, but approval routing or email notification could not be completed.')->persistent('Dismiss');
-                            return redirect('/process-review');
-                        }
+                             $approvedRequestsNotif->notify(new NewPreAssessment($preAssessment, "Pre-Assessment Approval"));
+                         }
                     } catch (\Throwable $exception) {
                         Log::error('Failed to create or route pre-assessment from completed process review request.', [
                             'process_review_request_id' => $prr->id,
