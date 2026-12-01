@@ -1,5 +1,6 @@
 <?php
 use App\CopyApprover;
+use App\ChangeRequest;
 use App\DepartmentApprover;
 use App\DepartmentDco;
 use App\Memorandum;
@@ -60,6 +61,14 @@ function copy_approver_count(){
                     : ['Returned', 'Completed', 'Declined']
             )
             ->count();
+
+    $count += ChangeRequest::where('user_id', $user->id)
+        ->where('status', 'Pending')
+        ->where('level', 0)
+        ->whereHas('preAssessment.approvers', function ($query) {
+            $query->where('status', 'Approved');
+        })
+        ->count();
 
     if ($user->role === 'Document Control Officer') {
         $departmentIds = DepartmentDco::where('user_id', $user->id)->pluck('department_id');

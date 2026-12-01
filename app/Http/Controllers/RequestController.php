@@ -28,6 +28,7 @@ use App\ProcessReviewRequest;
 use Carbon\Carbon;
 use RealRashid\SweetAlert\Facades\Alert;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class RequestController extends Controller
 {
@@ -48,6 +49,87 @@ class RequestController extends Controller
     public function editRequest (Request $request,$id)
     {
         $req = ChangeRequest::findOrfail($id);
+
+        if ($req->process_review_id !== null) {
+            if ((int) $req->user_id !== (int) auth()->id()) {
+                abort(403);
+            }
+
+            $request->validate([
+                'type_of_document' => 'required|string|max:255',
+                'classification' => 'nullable|string|max:255',
+                'effective_date' => 'nullable|date',
+                'request_type' => 'required|in:New,Revision,Obsolete',
+                'title' => 'required|string|max:255',
+                'link_draft' => 'nullable|string|max:255',
+                'reason_for_changes' => 'required|string|max:255',
+                'description' => 'required|string',
+                'from_clause' => 'nullable|string',
+                'to_changes' => 'nullable|string',
+                'submission_action' => 'nullable|in:save,submit',
+                'original_attachment_pdf' => 'nullable|file|mimes:pdf|max:10240',
+                'original_attachment_soft_copy' => 'nullable|file|mimes:doc,docx,xls,xlsx,ppt,pptx,csv,rtf,odt,ods,odp|max:20480',
+                'supporting_document' => 'nullable|file|mimes:pdf|max:10240',
+                'soft_copy' => 'nullable|file|mimes:doc,docx,xls,xlsx,ppt,pptx,csv,rtf,odt,ods,odp|max:20480',
+                'pdf_copy' => 'nullable|file|mimes:pdf|max:10240',
+                'fillable_copy' => 'nullable|file|mimes:pdf|max:10240',
+            ]);
+
+            $req->type_of_document = $request->type_of_document;
+            $req->classification = $request->classification;
+            $req->effective_date = $request->effective_date;
+            $req->request_type = $request->request_type;
+            $req->title = $request->title;
+            $req->link_draft = $request->has('link_draft') ? $request->link_draft : $req->link_draft;
+            $req->reason_for_changes = $request->reason_for_changes;
+            $req->change_request = $request->description;
+
+            if ($request->request_type === 'Revision') {
+                $req->indicate_clause = $request->from_clause;
+                $req->indicate_changes = $request->to_changes;
+            } else {
+                $req->indicate_clause = null;
+                $req->indicate_changes = null;
+            }
+
+            $uploads = [
+                'original_attachment_pdf' => 'original_attachment_pdf',
+                'original_attachment_soft_copy' => 'original_attachment_soft_copy',
+                'supporting_document' => 'supporting_documents',
+                'soft_copy' => 'soft_copy',
+                'pdf_copy' => 'pdf_copy',
+                'fillable_copy' => 'fillable_copy',
+            ];
+            $uploadPath = public_path('document_attachments');
+            foreach ($uploads as $input => $attribute) {
+                if ($request->hasFile($input)) {
+                    if (!is_dir($uploadPath) && !mkdir($uploadPath, 0755, true) && !is_dir($uploadPath)) {
+                        throw new \RuntimeException('Unable to create the document attachments directory.');
+                    }
+
+                    $fileName = $request->file($input)->hashName();
+                    $request->file($input)->move($uploadPath, $fileName);
+                    $req->{$attribute} = '/document_attachments/' . $fileName;
+                }
+            }
+
+            DB::transaction(function () use ($req, $request) {
+                if ($request->input('submission_action') === 'submit') {
+                    $req->level = 1;
+                }
+
+                $req->save();
+
+                if ($request->input('submission_action') === 'submit') {
+                    RequestApprover::where('change_request_id', $req->id)
+                        ->where('level', 1)
+                        ->update(['status' => 'Pending']);
+                }
+            });
+            Alert::success('Successfully Updated')->persistent('Dismiss');
+            return back();
+        }
+
         $req->change_request = $request->description;
         $req->indicate_clause = $request->from_clause;
         $req->indicate_changes = $request->to_changes;
@@ -638,6 +720,21 @@ class RequestController extends Controller
         $change_for_approvals = RequestApprover::orderBy('id', 'desc')
             ->where('user_id', $user->id)
             ->get();
+
+        $pendingLevelZeroChangeRequests = ChangeRequest::with([
+            'user',
+            'approvers.user',
+            'preAssessment.approvers.user',
+        ])
+            ->where('user_id', $user->id)
+            ->where('status', 'Pending')
+            ->where('level', 0)
+            ->whereHas('preAssessment.approvers', function ($query) {
+                $query->where('status', 'Approved');
+            })
+            ->orderBy('id', 'desc')
+            ->get();
+        $pendingLevelZeroCount = $pendingLevelZeroChangeRequests->count();
         if ($user->role === 'Administrator') {
             $copy_for_approvals = CopyApprover::orderBy('id', 'desc')->get();
             $change_for_approvals = RequestApprover::orderBy('id', 'desc')->get();
@@ -648,6 +745,8 @@ class RequestController extends Controller
            'change_for_approvals' => $change_for_approvals,
            'document_types' => $document_types,
            'prr' => $prr,
+           'pendingLevelZeroCount' => $pendingLevelZeroCount,
+           'pendingLevelZeroChangeRequests' => $pendingLevelZeroChangeRequests,
         ]);
     }
 

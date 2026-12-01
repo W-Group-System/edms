@@ -52,7 +52,7 @@ class NewPreAssessment extends Notification
                     ->subject('Pre Assessment For Approval')
                     ->greeting('Good day,')
                     ->line('Requestor : '.$this->preAssessment->user->name)
-                    ->line('Title of Request : '.$this->preAssessment->Title)
+                    ->line('Title of Request : '.$this->preAssessment->title)
                     ->line('Please click the button provided for faster transaction')
                     ->action('Pending For Approval', url('/pre_assessment'))
                     ->line('Thank you for using our application!');

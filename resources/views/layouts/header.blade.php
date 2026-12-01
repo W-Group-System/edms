@@ -25,6 +25,18 @@
         }
         .shownext { display: none; }
         li:hover + .shownext { display: block; }
+        .change-request-modal .modal-body {
+            font-size: 14px;
+        }
+        .change-request-modal .modal-body .form-control {
+            font-size: 14px;
+        }
+        .change-request-modal .modal-body .help-block {
+            font-size: 14px;
+        }
+        .change-request-modal .modal-footer .btn {
+            font-size: 14px;
+        }
         /* nav badge */
         .sidebar-notification-badge {
             display: inline-block;

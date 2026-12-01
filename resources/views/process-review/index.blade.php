@@ -150,7 +150,7 @@
                                         <td>
 
                                             <a href="#"  data-target="#viewRequest{{$request->id}}" data-toggle="modal" class='btn btn-sm btn-info'><i class="fa fa-eye"></i></a>
-                                            @if (in_array($request->status, ["Draft", "Returned"]) && auth()->user()->id == $request->user_id)
+                                            @if (auth()->user()->role !== "Documents and Records Controller" && in_array($request->status, ["Draft", "Returned"]) && auth()->user()->id == $request->user_id)
                                                 <a href="#"  data-target="#editRequest{{$request->id}}" data-toggle="modal" class='btn btn-sm btn-warning'><i class="fa fa-pencil"></i></a>
                                             @endif
 

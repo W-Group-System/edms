@@ -273,6 +273,8 @@
                                     <tr>
                                         
                                         <td><a href="#"  data-target="#view_request{{$request->id}}" data-toggle="modal" class='btn btn-sm btn-info'><i class="fa fa-eye"></i></a>
+                                            
+                                            
                                             @if((auth()->user()->role == "Document Control Officer") || (auth()->user()->role == "Administrator"))
                                                 @if($request->status == "Pending")
                                                     @if($request->request_type == "Revision")

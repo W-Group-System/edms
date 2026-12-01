@@ -227,7 +227,7 @@ class PreAssessmentController extends Controller
 
                 if($approver->level == 1)
                 {
-                    $requestApprover->status = "Pending";
+                    $requestApprover->status = "Waiting";
                     $requestApprover->start_date = date('Y-m-d');
                 }
                 else

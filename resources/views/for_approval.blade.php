@@ -36,6 +36,16 @@
                 </div>
             </div>
         </div>
+        <div class="col-lg-3">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5>Pending</h5>
+                </div>
+                <div class="ibox-content">
+                    <h1 class="no-margins">{{ $pendingLevelZeroCount }}</h1>
+                </div>
+            </div>
+        </div>
     </div>
     <div class='row'>
         <div class="col-lg-6">
@@ -126,6 +136,22 @@
                                     {{$request->type_of_document}}
                                 </small></td>
                                 <td>{{$request->user->name}}</td>
+                                <td>{{$request->request_type}}</td>
+                            </tr>
+                            @endforeach
+                            @foreach($pendingLevelZeroChangeRequests as $request)
+                            <tr>
+                                <td>
+                                    <a href="#" data-target="#view_request{{$request->id}}" data-toggle="modal" class="btn btn-sm btn-info"><i class="fa fa-eye"></i></a>
+                                </td>
+                                <td>DICR-{{str_pad($request->id, 5, '0', STR_PAD_LEFT)}}</td>
+                                <td>{{date('M d Y', strtotime($request->created_at))}}</td>
+                                <td><small>
+                                    {{$request->control_code}} Rev. {{$request->revision}}<br>
+                                    {{$request->title}} <br>
+                                    {{$request->type_of_document}}
+                                </small></td>
+                                <td>{{optional($request->user)->name ?? 'N/A'}}</td>
                                 <td>{{$request->request_type}}</td>
                             </tr>
                             @endforeach
@@ -222,6 +248,9 @@ $request = $change_approval->change_request;
 @endphp
 @include('view_approval_change')
 @include('edit_title')
+@endforeach
+@foreach($pendingLevelZeroChangeRequests as $request)
+    @include('view_change_request', ['editableProcessReviewFields' => (int) $request->user_id === (int) auth()->id()])
 @endforeach
 @foreach($copy_for_approvals->where('status','Pending') as $copy_approval)
 @php

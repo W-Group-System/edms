@@ -1,4 +1,10 @@
-<div class="modal" id="view_request{{$request->id}}" tabindex="-1" role="dialog"  >
+<div class="modal change-request-modal" id="view_request{{$request->id}}" tabindex="-1" role="dialog"  >
+    @php
+        $canEditProcessReviewRequest = in_array($request->request_type, ['New', 'Revision'])
+            && $request->process_review_id != null
+            && isset($editableProcessReviewFields)
+            && $editableProcessReviewFields;
+    @endphp
     <div class="modal-dialog modal-lg " role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -17,68 +23,185 @@
                     </button>
                 </div>
             </div>
-            
-                <div class="modal-body">
-                    <div class='row '>
-                        <div class='col-md-6'>
-                            Reference Number : @if(optional($request->preAssessment)->status != "Pending")<b>DICR-{{str_pad($request->id, 5, '0', STR_PAD_LEFT)}}</b>@endif
+
+                <div class="modal-body" style="max-height: calc(100vh - 200px); overflow-y: auto;">
+                    @if($canEditProcessReviewRequest)
+                        <form id="edit-change-request-{{ $request->id }}" method="POST" action="{{ url('change-request-edit/'.$request->id) }}" enctype="multipart/form-data" onsubmit="show();">
+                            {{ csrf_field() }}
+                    @endif
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">Reference Number</label>
+                                <p class="form-control-static">
+                                    @if(optional($request->preAssessment)->status != "Pending")
+                                        <b>DICR-{{ str_pad($request->id, 5, '0', STR_PAD_LEFT) }}</b>
+                                    @endif
+                                </p>
+                            </div>
                         </div>
-                        <div class='col-md-6'>
-                            Type of Document : {{$request->type_of_document}}
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">Type of Document</label>
+                                @if($canEditProcessReviewRequest)
+                                    <input type="text" name="type_of_document" class="form-control" value="{{ $request->type_of_document }}" required>
+                                @else
+                                    <p class="form-control-static">{{ $request->type_of_document }}</p>
+                                @endif
+                            </div>
                         </div>
-                        <div class='col-md-6'>
-                            {{-- Effective Date : {{date('M d Y',strtotime($request->effective_date))}} --}}
-                            Classification : {{ $request->classification }}
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">QPRR Reference Number</label>
+                                <p class="form-control-static">
+                                    @if($request->process_review_id)
+                                        <a href="{{ route('process-review', ['reference_num' => $request->process_review_id]) }}">
+                                            <b>{{ $request->process_review_id }}</b>
+                                        </a>
+                                    @endif
+                                </p>
+                            </div>
                         </div>
-                       
-                        <div class='col-md-6'>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">Classification</label>
+                                @if($canEditProcessReviewRequest)
+                                    <input type="text" name="classification" class="form-control" value="{{ $request->classification }}">
+                                @else
+                                    <p class="form-control-static">{{ $request->classification }}</p>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
                             @if($request->request_type != "Obsolete")
-                            Draft Link : <a href='{{$request->link_draft}}' target="_blank">Draft Link</a> <br>
-                           
+                                <div class="form-group">
+                                    <label class="control-label">Draft Link</label>
+                                    @if($canEditProcessReviewRequest)
+                                        <input type="text" name="link_draft" class="form-control" value="{{ $request->link_draft }}">
+                                    @elseif($request->link_draft)
+                                        <p class="form-control-static"><a href="{{ $request->link_draft }}" target="_blank">Draft Link</a></p>
+                                    @else
+                                        <p class="form-control-static">N/A</p>
+                                    @endif
+                                </div>
                             @endif
-                           @if($request->original_attachment_pdf != null)
-                           Original PDF Link : <a href='{{url($request->original_attachment_pdf."?page=hsn#toolbar=0")}}' target="_blank">Link</a> <br>
-                           @endif
-                           {{-- @if($request->original_attachment_soft_copy != null)
-                           Original Soft Copy : <a href='{{url($request->original_attachment_soft_copy)}}' target="_blank">Link</a> <br>
-                           @endif --}}
-                            @if($request->supporting_documents != null)
-                            Supporting Documents : <a href="{{url($request->supporting_documents)}}" target="_blank">Link</a>
+                            @if($request->original_attachment_pdf != null)
+                                <p class="help-block">
+                                    Original PDF:
+                                    <a href="{{ url($request->original_attachment_pdf.'?page=hsn#toolbar=0') }}" target="_blank">Open PDF</a>
+                                </p>
                             @endif
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">Supporting Document</label>
+                                @if($canEditProcessReviewRequest)
+                                    <input type="file" name="supporting_document" class="form-control" accept="application/pdf">
+                                    @if($request->supporting_documents != null)
+                                        <p class="help-block">
+                                            Current file:
+                                            <a href="{{ url($request->supporting_documents) }}" target="_blank">Open document</a>
+                                        </p>
+                                    @else
+                                        <p class="help-block">PDF only. Leave empty to keep the current file.</p>
+                                    @endif
+                                @elseif($request->supporting_documents != null)
+                                    <p class="form-control-static">
+                                        <a href="{{ url($request->supporting_documents) }}" target="_blank">Open document</a>
+                                    </p>
+                                @else
+                                    <p class="form-control-static">N/A</p>
+                                @endif
+                            </div>
                         </div>
                     </div>
                     <hr>
                     <div class='row '>
-                        @if($request->request_type != "New")
-                        <div class='col-md-6'>
-                            Control Code : {{$request->control_code}} Rev. {{$request->revision}}
-                        </div>
+                        @if($request->request_type != "New" || $canEditProcessReviewRequest)
+                            <div class='col-md-6' @if($canEditProcessReviewRequest) id="control-code-fields-{{ $request->id }}" style="{{ $request->request_type == 'New' ? 'display: none;' : '' }}" @endif>
+                                <div class="form-group">
+                                    <label class="control-label">Control Code / Revision</label>
+                                    <p class="form-control-static">{{ $request->control_code }} / {{ $request->revision }}</p>
+                                </div>
+                            </div>
                         @endif
                         <div class='col-md-6'>
-                            Title : {{$request->title}}
+                            <div class="form-group">
+                                <label class="control-label">Title</label>
+                                @if($canEditProcessReviewRequest)
+                                    <input type="text" name="title" class="form-control" value="{{ $request->title }}" required>
+                                @else
+                                    <p class="form-control-static">{{ $request->title }}</p>
+                                @endif
+                            </div>
                         </div>
                     </div>
                     <div class='row '>
                         <div class='col-md-6'>
-                            Requested By : {{$request->user->name}} 
+                            <div class="form-group">
+                                <label class="control-label">Requested By</label>
+                                <p class="form-control-static">{{ optional($request->user)->name }}</p>
+                            </div>
                         </div>
                         <div class='col-md-6'>
-                            Date Requested : {{date('M d, Y',strtotime($request->created_at))}}
+                            <div class="form-group">
+                                <label class="control-label">Date Requested</label>
+                                <p class="form-control-static">{{ date('M d, Y', strtotime($request->created_at)) }}</p>
+                            </div>
                         </div>
                     </div>
                     <hr>
-                    <div class='row '>
-                        <div class='col-md-12'>
-                            Request Type: <b>{{$request->request_type}}</b>
-                        </div>
-                    </div>
-                    @if($request->request_type != 'Obsolete')
+                    @php
+                        $reasonForChangesOptions = [
+                            'Updated Regulations or Standards' => 'Updated Regulations or Standards (Legal Compliance and ISO standards)',
+                            'Process Improvement' => 'Process Improvement (Technological Advancements & Operational Processes)',
+                            'Nonconformities' => 'Nonconformities (External and Internal Findings)',
+                            'Document Modification' => 'Document Modification (error correction, change in scope and objective, revision and new forms, minimal modifications such as adding columns, changes in formats, etc.)',
+                            'Top Management Directive' => 'Top Management Directive',
+                        ];
+                    @endphp
                     <div class="row">
-                        <div class="col-md-12">
-                            Reason for changes : <b>{{$request->reason_for_changes}}</b>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">Request Type</label>
+                                @if($canEditProcessReviewRequest)
+                                    <select name="request_type" id="request-type-{{ $request->id }}" class="form-control" required onchange="document.getElementById('revision-fields-{{ $request->id }}').style.display = this.value === 'Revision' ? '' : 'none'; document.getElementById('control-code-fields-{{ $request->id }}').style.display = this.value === 'Revision' ? '' : 'none';">
+                                        @foreach(['New', 'Revision', 'Obsolete'] as $requestType)
+                                            <option value="{{ $requestType }}" {{ $request->request_type === $requestType ? 'selected' : '' }}>{{ $requestType }}</option>
+                                        @endforeach
+                                    </select>
+                                @else
+                                    <p class="form-control-static">{{ $request->request_type }}</p>
+                                @endif
+                            </div>
                         </div>
+                        @if($request->request_type != 'Obsolete')
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="control-label">Reason for Changes</label>
+                                    @if($canEditProcessReviewRequest)
+                                        <select name="reason_for_changes" class="form-control" required>
+                                            <option value=""></option>
+                                            @if($request->reason_for_changes && !isset($reasonForChangesOptions[$request->reason_for_changes]))
+                                                <option value="{{ $request->reason_for_changes }}" selected>
+                                                    Current reason: {{ $request->reason_for_changes }}
+                                                </option>
+                                            @endif
+                                            @foreach($reasonForChangesOptions as $reasonValue => $reasonLabel)
+                                                <option value="{{ $reasonValue }}" {{ $request->reason_for_changes === $reasonValue ? 'selected' : '' }}>
+                                                    {{ $reasonLabel }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    @else
+                                        <p class="form-control-static">{{ $reasonForChangesOptions[$request->reason_for_changes] ?? $request->reason_for_changes }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
                     </div>
-                    @endif
                     <div class='row'>
                         <div class='col-md-12 '>
                             <div class="panel panel-primary">
@@ -90,7 +213,11 @@
                                     @endif
                                 </div>
                                 <div class="panel-body">
-                                    {!!nl2br(e($request->change_request))!!}
+                                    @if($canEditProcessReviewRequest)
+                                        <textarea name="description" rows="5" class="form-control" required>{{ $request->change_request }}</textarea>
+                                    @else
+                                        {!!nl2br(e($request->change_request))!!}
+                                    @endif
                                 </div>
                             </div>
                             
@@ -98,31 +225,56 @@
                         </div>
                     </div>
                  
-                    @if($request->request_type == "Revision")
-                    <div class='row '>
-                        <div class='col-md-6 '>
-                            <div class="panel panel-primary">
-                                <div class="panel-heading">
-                                    From (Indicate clause)
+                    @if($canEditProcessReviewRequest)
+                                <input type="hidden" name="effective_date" value="{{ $request->effective_date ? date('Y-m-d', strtotime($request->effective_date)) : '' }}">
+                                <div id="revision-fields-{{ $request->id }}" style="{{ $request->request_type == 'Revision' ? '' : 'display: none;' }}">
+                                <div class="row m-t-sm">
+                                    <div class="col-md-6">
+                                        <div class="panel panel-primary">
+                                            <div class="panel-heading">
+                                                From (Indicate clause)
+                                            </div>
+                                            <div class="panel-body">
+                                                <textarea class="form-control" rows="8" name="from_clause">{{ $request->indicate_clause }}</textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="panel panel-primary">
+                                            <div class="panel-heading">
+                                                To (Indicate the changes)
+                                            </div>
+                                            <div class="panel-body">
+                                                <textarea class="form-control" rows="8" name="to_changes">{{ $request->indicate_changes }}</textarea>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="panel-body">
-                                    {!! nl2br(e($request->indicate_clause)) !!}
+                                </div>
+                        </form>
+                    @elseif($request->request_type == "Revision")
+                        <div class='row '>
+                            <div class='col-md-6 '>
+                                <div class="panel panel-primary">
+                                    <div class="panel-heading">
+                                        From (Indicate clause)
+                                    </div>
+                                    <div class="panel-body">
+                                        {!! nl2br(e($request->indicate_clause)) !!}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class='col-md-6'>
+                                <div class="panel panel-primary">
+                                    <div class="panel-heading">
+                                        To (Indicate the changes)
+                                    </div>
+                                    <div class="panel-body">
+                                        {!! nl2br(e($request->indicate_changes)) !!}
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                        <div class='col-md-6'>
-                            <div class="panel panel-primary">
-                                <div class="panel-heading">
-                                    To (Indicate the changes)
-                                </div>
-                                <div class="panel-body">
-                                    {!! nl2br(e($request->indicate_changes)) !!}
-                                </div>
-                            </div>
-                           
-                            
-                        </div>
-                    </div>
                     @endif
                     <hr>
                     Action : @if(optional($request->preAssessment)->status == "Pending") <b>Pre-Assessment</b> @else <b>Change Request</b> @endif
@@ -204,6 +356,10 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    @if(in_array($request->request_type, ['New', 'Revision']) && $request->process_review_id != null && isset($editableProcessReviewFields) && $editableProcessReviewFields)
+                        <button type="submit" form="edit-change-request-{{ $request->id }}" name="submission_action" value="save" class="btn btn-success">Save Changes</button>
+                        <button type="submit" form="edit-change-request-{{ $request->id }}" name="submission_action" value="submit" class="btn btn-primary">Submit</button>
+                    @endif
                 </div>
         </div>
     </div>

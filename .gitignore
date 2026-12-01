@@ -6,10 +6,15 @@
 # .env
 .env
 .env.*
+/public/document_attachments
+/public/memorandum_files
+/public/permits_attachments
+/public/pre_assessment_attachments
+/public/prr_attachments
+/public/supporting_documents
 !.env.example
 .phpunit.result.cache
 Homestead.json
 Homestead.yaml
 npm-debug.log
 yarn-error.log
-public/memorandum_files
