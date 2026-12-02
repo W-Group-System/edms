@@ -535,7 +535,7 @@ class ProcessReviewController extends Controller
                              $preAssessmentApprover = new PreAssessmentApprover;
                              $preAssessmentApprover->pre_assessment_id = $preAssessment->id;
                              $preAssessmentApprover->user_id = $dco->user_id;
-                             $preAssessmentApprover->status = null;
+                             $preAssessmentApprover->status = 'Waiting';
                             //  $preAssessmentApprover->start_date = date('Y-m-d');
                              if (!$preAssessmentApprover->save()) {
                                  throw new \RuntimeException('Unable to assign the pre-assessment approver.');

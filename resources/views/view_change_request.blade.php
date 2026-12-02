@@ -66,7 +66,7 @@
                             <div class="form-group">
                                 <label class="control-label">Classification</label>
                                 @if($canEditProcessReviewRequest)
-                                    <input type="text" name="classification" class="form-control" value="{{ $request->classification }}">
+                                    <input type="text" name="classification" class="form-control" value="{{ $request->classification }}" required>
                                 @else
                                     <p class="form-control-static">{{ $request->classification }}</p>
                                 @endif
@@ -79,7 +79,7 @@
                                 <div class="form-group">
                                     <label class="control-label">Draft Link</label>
                                     @if($canEditProcessReviewRequest)
-                                        <input type="text" name="link_draft" class="form-control" value="{{ $request->link_draft }}">
+                                        <input type="text" id="draft-link-{{ $request->id }}" name="link_draft" class="form-control" value="{{ $request->link_draft }}" required>
                                     @elseif($request->link_draft)
                                         <p class="form-control-static"><a href="{{ $request->link_draft }}" target="_blank">Draft Link</a></p>
                                     @else
@@ -167,7 +167,7 @@
                             <div class="form-group">
                                 <label class="control-label">Request Type</label>
                                 @if($canEditProcessReviewRequest)
-                                    <select name="request_type" id="request-type-{{ $request->id }}" class="form-control" required onchange="document.getElementById('revision-fields-{{ $request->id }}').style.display = this.value === 'Revision' ? '' : 'none'; document.getElementById('control-code-fields-{{ $request->id }}').style.display = this.value === 'Revision' ? '' : 'none';">
+                                    <select name="request_type" id="request-type-{{ $request->id }}" class="form-control" required onchange="document.getElementById('revision-fields-{{ $request->id }}').style.display = this.value === 'Revision' ? '' : 'none'; document.getElementById('control-code-fields-{{ $request->id }}').style.display = this.value === 'Revision' ? '' : 'none'; document.getElementById('draft-link-{{ $request->id }}').required = this.value !== 'Obsolete'; document.getElementById('from-clause-{{ $request->id }}').required = this.value === 'Revision'; document.getElementById('to-changes-{{ $request->id }}').required = this.value === 'Revision';">
                                         @foreach(['New', 'Revision', 'Obsolete'] as $requestType)
                                             <option value="{{ $requestType }}" {{ $request->request_type === $requestType ? 'selected' : '' }}>{{ $requestType }}</option>
                                         @endforeach
@@ -235,7 +235,7 @@
                                                 From (Indicate clause)
                                             </div>
                                             <div class="panel-body">
-                                                <textarea class="form-control" rows="8" name="from_clause">{{ $request->indicate_clause }}</textarea>
+                                                <textarea class="form-control" rows="8" id="from-clause-{{ $request->id }}" name="from_clause" {{ $request->request_type === 'Revision' ? 'required' : '' }}>{{ $request->indicate_clause }}</textarea>
                                             </div>
                                         </div>
                                     </div>
@@ -245,12 +245,13 @@
                                                 To (Indicate the changes)
                                             </div>
                                             <div class="panel-body">
-                                                <textarea class="form-control" rows="8" name="to_changes">{{ $request->indicate_changes }}</textarea>
+                                                <textarea class="form-control" rows="8" id="to-changes-{{ $request->id }}" name="to_changes" {{ $request->request_type === 'Revision' ? 'required' : '' }}>{{ $request->indicate_changes }}</textarea>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                                 </div>
+                                <button type="submit" form="edit-change-request-{{ $request->id }}" name="submission_action" value="submit" class="change-request-form-submit" tabindex="-1" aria-hidden="true" style="display: none;"></button>
                         </form>
                     @elseif($request->request_type == "Revision")
                         <div class='row '>
@@ -358,9 +359,41 @@
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
                     @if(in_array($request->request_type, ['New', 'Revision']) && $request->process_review_id != null && isset($editableProcessReviewFields) && $editableProcessReviewFields)
                         <button type="submit" form="edit-change-request-{{ $request->id }}" name="submission_action" value="save" class="btn btn-success">Save Changes</button>
-                        <button type="submit" form="edit-change-request-{{ $request->id }}" name="submission_action" value="submit" class="btn btn-primary">Submit</button>
                     @endif
                 </div>
         </div>
     </div>
 </div>
+@if(in_array($request->request_type, ['New', 'Revision']) && $request->process_review_id != null && isset($editableProcessReviewFields) && $editableProcessReviewFields)
+    @php
+        $missingSubmitFields = trim((string) $request->link_draft) === '';
+
+        if ($request->request_type === 'Revision') {
+            $missingSubmitFields = $missingSubmitFields
+                || trim((string) $request->indicate_clause) === ''
+                || trim((string) $request->indicate_changes) === '';
+        }
+    @endphp
+    <div class="modal" id="change-request-submit-{{ $request->id }}" tabindex="-1" role="dialog" aria-labelledby="change-request-submit-title-{{ $request->id }}">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h5 class="modal-title" id="change-request-submit-title-{{ $request->id }}">Submit Change Request</h5>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to submit this change request for approval?
+                    @if($missingSubmitFields)
+                        <div class="text-danger m-t-sm" role="alert">Please fill out the required fields before submitting.</div>
+                    @endif
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary confirm-change-request-submit" @if($missingSubmitFields) disabled aria-disabled="true" @endif>Submit</button>
+                </div>
+            </div>
+        </div>
+    </div>
+@endif

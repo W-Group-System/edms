@@ -240,7 +240,12 @@
                                 @foreach($pendingLevelZeroChangeRequests as $request)
                                     <tr>
                                         <td>
-                                            <a href="#" data-target="#view_request{{$request->id}}" data-toggle="modal" class="btn btn-sm btn-info"><i class="fa fa-eye"></i></a>
+                                            @if(in_array($request->request_type, ['New', 'Revision']) && $request->process_review_id)
+                                                <button type="button" data-target="#view_request{{ $request->id }}" data-toggle="modal" class="btn btn-sm btn-info"><i class="fa fa-pencil"></i></button>
+                                                <button type="button" data-target="#change-request-submit-{{ $request->id }}" data-form-modal="#view_request{{ $request->id }}" class="btn btn-sm btn-primary open-change-request-submit"><i class="fa fa-check"></i></button>
+                                            @else
+                                                <a href="#" data-target="#view_request{{ $request->id }}" data-toggle="modal" class="btn btn-sm btn-info"><i class="fa fa-eye"></i></a>
+                                            @endif
                                         </td>
                                         <td>DICR-{{str_pad($request->id, 5, '0', STR_PAD_LEFT)}}</td>
                                         <td>{{date('M d Y', strtotime($request->created_at))}}</td>
@@ -348,40 +353,23 @@ $request = $copy_approval->copy_request;
 
     });
 
-    $(document).on('click', '.open-change-request-actions', function () {
-        var $sourceModal = $(this).closest('.modal');
-        var $actionModal = $($(this).data('target'));
-        var sourceModalId = $sourceModal.attr('id');
-
-        $actionModal.data('source-modal-id', sourceModalId);
-        $actionModal.data('submission-action', null);
-        $sourceModal.find('input[name="submission_action"]').val('');
-        $sourceModal.one('hidden.bs.modal', function () {
-            $actionModal.modal('show');
-        });
-        $sourceModal.modal('hide');
+    $(document).on('click', '.open-change-request-submit', function () {
+        var $submitModal = $($(this).data('target'));
+        $submitModal.data('form-modal', $(this).data('form-modal'));
+        $submitModal.modal('show');
     });
 
-    $(document).on('click', '.change-request-action-choice', function () {
-        var $actionModal = $(this).closest('.modal');
-        $actionModal.data('submission-action', $(this).data('submission-action'));
-        $actionModal.one('hidden.bs.modal', function () {
-            var sourceModalId = $actionModal.data('source-modal-id');
-            var submissionAction = $actionModal.data('submission-action');
-            var $sourceModal = $('#' + sourceModalId);
+    $(document).on('click', '.confirm-change-request-submit', function () {
+        var $submitModal = $(this).closest('.modal');
+        var $formModal = $($submitModal.data('form-modal'));
 
-            if (submissionAction) {
-                $sourceModal.one('shown.bs.modal', function () {
-                    var $form = $sourceModal.find('form[id^="edit-change-request-"]');
-                    $form.find('input[name="submission_action"]').val(submissionAction);
-                    $form.find('.change-request-form-submit').trigger('click');
-                    $actionModal.data('submission-action', null);
-                });
-            }
-
-            $sourceModal.modal('show');
+        $submitModal.one('hidden.bs.modal', function () {
+            $formModal.one('shown.bs.modal', function () {
+                $formModal.find('.change-request-form-submit').trigger('click');
+            });
+            $formModal.modal('show');
         });
-        $actionModal.modal('hide');
+        $submitModal.modal('hide');
     });
 
 </script>

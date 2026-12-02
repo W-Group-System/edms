@@ -57,15 +57,15 @@ class RequestController extends Controller
 
             $request->validate([
                 'type_of_document' => 'required|string|max:255',
-                'classification' => 'nullable|string|max:255',
+                'classification' => 'required|string|max:255',
                 'effective_date' => 'nullable|date',
                 'request_type' => 'required|in:New,Revision,Obsolete',
                 'title' => 'required|string|max:255',
-                'link_draft' => 'nullable|string|max:255',
+                'link_draft' => 'required_if:request_type,New,Revision|nullable|string|max:255',
                 'reason_for_changes' => 'required|string|max:255',
                 'description' => 'required|string',
-                'from_clause' => 'nullable|string',
-                'to_changes' => 'nullable|string',
+                'from_clause' => 'required_if:request_type,Revision|nullable|string',
+                'to_changes' => 'required_if:request_type,Revision|nullable|string',
                 'submission_action' => 'nullable|in:save,submit',
                 'original_attachment_pdf' => 'nullable|file|mimes:pdf|max:10240',
                 'original_attachment_soft_copy' => 'nullable|file|mimes:doc,docx,xls,xlsx,ppt,pptx,csv,rtf,odt,ods,odp|max:20480',
@@ -115,6 +115,7 @@ class RequestController extends Controller
 
             $dco = DB::transaction(function () use ($req, $request) {
                 $dco = null;
+                $preAssessment = PreAssessment::findOrFail($req->pre_assessment_id);
 
                 if ($request->input('submission_action') === 'submit') {
                     $req->level = 1;
@@ -122,17 +123,37 @@ class RequestController extends Controller
 
                 $req->save();
 
+                $preAssessment->request_type = $req->request_type;
+                $preAssessment->effective_date = $req->effective_date;
+                $preAssessment->type_of_document = $req->type_of_document;
+                $preAssessment->classification = $req->classification;
+                $preAssessment->title = $req->title;
+                $preAssessment->change_request = $req->change_request;
+                $preAssessment->reason_for_changes = $req->reason_for_changes;
+                $preAssessment->link_draft = $req->link_draft;
+                $preAssessment->indicate_clause = $req->indicate_clause;
+                $preAssessment->indicate_changes = $req->indicate_changes;
+                $preAssessment->original_attachment_pdf = $req->original_attachment_pdf;
+                $preAssessment->original_attachment_soft_copy = $req->original_attachment_soft_copy;
+                $preAssessment->soft_copy = $req->soft_copy;
+                $preAssessment->pdf_copy = $req->pdf_copy;
+                $preAssessment->fillable_copy = $req->fillable_copy;
+                $preAssessment->supporting_documents = $req->supporting_documents;
+
+                if ($request->input('submission_action') === 'submit') {
+                    $preAssessment->level = $req->level;
+                }
+
+                if (!$preAssessment->save()) {
+                    throw new \RuntimeException('Unable to update the related pre-assessment.');
+                }
+
                 if ($request->input('submission_action') === 'submit') {
                     RequestApprover::where('change_request_id', $req->id)
                         ->where('level', 1)
                         ->update(['status' => 'Pending',
                                 'start_date' => date('Y-m-d')
                                 ]);
-
-                    $preAssessment = PreAssessment::find($req->pre_assessment_id);
-                    if (!$preAssessment) {
-                        throw new \RuntimeException('Unable to find the pre-assessment for this request.');
-                    }
 
                     $activeDcoIds = User::where('role', 'Document Control Officer')
                         ->where('status', null)
