@@ -87,6 +87,13 @@ class PreAssessmentController extends Controller
             $pre_assessment = PreAssessment::whereHas('approvers', function ($query) use ($loggedInUserId) {
                 $query->where('user_id', $loggedInUserId);
             })
+            ->where(function ($query) {
+                $query->whereNull('process_review_id')
+                    ->orWhere('process_review_id', '')
+                    ->orWhereHas('approvers', function ($approverQuery) {
+                        $approverQuery->whereIn('status', ['Pending', 'Approved']);
+                    });
+            })
             ->when($request->status, function($query) use ($request) {
                 if ($request->status == 'Delayed') {
                     $query->where('status', 'Pending')
@@ -103,7 +110,14 @@ class PreAssessmentController extends Controller
             // })
             ->orderBy('id', 'desc')->get();
         } elseif (auth()->user()->role == "Administrator") {
-            $pre_assessment = PreAssessment::when($request->status, function($query) use ($request) {
+            $pre_assessment = PreAssessment::where(function ($query) {
+                $query->whereNull('process_review_id')
+                    ->orWhere('process_review_id', '')
+                    ->orWhereHas('approvers', function ($approverQuery) {
+                        $approverQuery->whereIn('status', ['Pending', 'Approved']);
+                    });
+            })
+            ->when($request->status, function($query) use ($request) {
                 if ($request->status == 'Delayed') {
                     $query->where('status', 'Pending')
                           ->whereRaw("DATE_ADD(created_at, INTERVAL 10 DAY) < CURDATE()");

@@ -9,6 +9,8 @@ class PreAssessmentApprover extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
+    protected $fillable = ['pre_assessment_id'];
+
     public function user()
     {
         return $this->belongsTo(User::class);

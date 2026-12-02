@@ -113,7 +113,9 @@ class RequestController extends Controller
                 }
             }
 
-            DB::transaction(function () use ($req, $request) {
+            $dco = DB::transaction(function () use ($req, $request) {
+                $dco = null;
+
                 if ($request->input('submission_action') === 'submit') {
                     $req->level = 1;
                 }
@@ -123,9 +125,44 @@ class RequestController extends Controller
                 if ($request->input('submission_action') === 'submit') {
                     RequestApprover::where('change_request_id', $req->id)
                         ->where('level', 1)
-                        ->update(['status' => 'Pending']);
+                        ->update(['status' => 'Pending',
+                                'start_date' => date('Y-m-d')
+                                ]);
+
+                    $preAssessment = PreAssessment::find($req->pre_assessment_id);
+                    if (!$preAssessment) {
+                        throw new \RuntimeException('Unable to find the pre-assessment for this request.');
+                    }
+
+                    $activeDcoIds = User::where('role', 'Document Control Officer')
+                        ->where('status', null)
+                        ->pluck('id')
+                        ->toArray();
+                    $dco = DepartmentDco::where('department_id', $req->department_id)
+                        ->whereIn('user_id', $activeDcoIds)
+                        ->first();
+
+                    if ($dco !== null) {
+                        PreAssessmentApprover::where('pre_assessment_id', $preAssessment->id)
+                            ->update(['status' => 'Pending',
+                                        'start_date' => date('Y-m-d')
+                                    ]);
+                    }
                 }
+
+                return $dco;
             });
+
+            if ($dco !== null) {
+                $preAssessment = PreAssessment::findOrFail($req->pre_assessment_id);
+                $approvedRequestsNotif = User::where('id', $dco->user_id)->first();
+                if (!$approvedRequestsNotif) {
+                    throw new \RuntimeException('Unable to find the assigned document control officer.');
+                }
+
+                $approvedRequestsNotif->notify(new NewPreAssessment($preAssessment, "Pre-Assessment Approval"));
+            }
+
             Alert::success('Successfully Updated')->persistent('Dismiss');
             return back();
         }
@@ -729,9 +766,9 @@ class RequestController extends Controller
             ->where('user_id', $user->id)
             ->where('status', 'Pending')
             ->where('level', 0)
-            ->whereHas('preAssessment.approvers', function ($query) {
-                $query->where('status', 'Approved');
-            })
+            // `->whereHas('preAssessment.approvers', function ($query) {
+            //     $query->where('status', 'Pending');
+            // })`
             ->orderBy('id', 'desc')
             ->get();
         $pendingLevelZeroCount = $pendingLevelZeroChangeRequests->count();

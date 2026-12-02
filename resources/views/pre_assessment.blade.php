@@ -107,6 +107,7 @@
                                     <th>Actions</th>
                                     {{-- <th>Reference No.</th> --}}
                                     <th>Date Requested</th>
+                                    <th>QPRR Reference Number</th>
                                     <th>Code</th>
                                     <th>Title</th>
                                     <th>Revision</th>
@@ -132,7 +133,8 @@
                                         </td>
                                         {{-- <td>CR-{{str_pad($request->id, 5, '0', STR_PAD_LEFT)}}</td> --}}
                                         <td>{{date('M d Y',strtotime($pa->created_at))}}</td>
-                                        <td>{{$pa->control_code}}</td>
+                                        <td>{{$pa->process_review_id ?? 'N/A'}}</td>
+                                        <td>{{$pa->control_code ?? 'N/A'}}</td>
                                         <td>{{$pa->title}}</td>
                                         <td>{{$pa->revision}}</td>
                                         <td>{{$pa->type_of_document}}</td>

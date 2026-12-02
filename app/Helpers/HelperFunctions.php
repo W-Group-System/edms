@@ -66,7 +66,7 @@ function copy_approver_count(){
         ->where('status', 'Pending')
         ->where('level', 0)
         ->whereHas('preAssessment.approvers', function ($query) {
-            $query->where('status', 'Approved');
+            $query->where('status', 'Pending');
         })
         ->count();
 

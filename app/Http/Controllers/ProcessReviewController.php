@@ -471,6 +471,18 @@ class ProcessReviewController extends Controller
                                 ->subject('Process Review Request Completed');
                         });
 
+                        $revision = 0;
+                        if ($prr->type_of_request === 'Revision' && $prr->control_code) {
+                            $relatedRevisionCount = ChangeRequest::where('control_code', $prr->control_code)
+                                ->where('request_type', 'Revision')
+                                ->where(function ($query) use ($prr) {
+                                    $query->whereNull('process_review_id')
+                                        ->orWhere('process_review_id', '!=', $prr->reference_num);
+                                })
+                                ->count();
+                            $revision = $relatedRevisionCount + 1;
+                        }
+
                         $preAssessment = new PreAssessment;
                         $preAssessment->control_code = $prr->control_code;
                         $preAssessment->process_review_id = $prr->reference_num;
@@ -479,6 +491,7 @@ class ProcessReviewController extends Controller
                         $preAssessment->user_id = $prr->user_id;
                         $preAssessment->document_id = $prr->document_id;
                         $preAssessment->request_type = $prr->type_of_request;
+                        $preAssessment->revision = $revision;
                         $preAssessment->effective_date = $prr->effective_date;
                         $preAssessment->type_of_document = $prr->type_of_document;
                         $preAssessment->title = $prr->document_title;
@@ -500,6 +513,7 @@ class ProcessReviewController extends Controller
                         $changeRequest->user_id = $prr->user_id;
                         $changeRequest->document_id = $prr->document_id;
                         $changeRequest->request_type = $prr->type_of_request;
+                        $changeRequest->revision = $revision;
                         $changeRequest->effective_date = $prr->effective_date;
                         $changeRequest->type_of_document = $prr->type_of_document;
                         $changeRequest->title = $prr->document_title;
@@ -521,8 +535,8 @@ class ProcessReviewController extends Controller
                              $preAssessmentApprover = new PreAssessmentApprover;
                              $preAssessmentApprover->pre_assessment_id = $preAssessment->id;
                              $preAssessmentApprover->user_id = $dco->user_id;
-                             $preAssessmentApprover->status = "Pending";
-                             $preAssessmentApprover->start_date = date('Y-m-d');
+                             $preAssessmentApprover->status = null;
+                            //  $preAssessmentApprover->start_date = date('Y-m-d');
                              if (!$preAssessmentApprover->save()) {
                                  throw new \RuntimeException('Unable to assign the pre-assessment approver.');
                              }

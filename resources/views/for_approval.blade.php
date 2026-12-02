@@ -102,7 +102,6 @@
                   
                 </div>
                 <div class="ibox-content">
-
                     <div class="table-responsive">
                         <table class="table table-striped table-bordered table-hover tables" >
                         <thead>
@@ -136,22 +135,6 @@
                                     {{$request->type_of_document}}
                                 </small></td>
                                 <td>{{$request->user->name}}</td>
-                                <td>{{$request->request_type}}</td>
-                            </tr>
-                            @endforeach
-                            @foreach($pendingLevelZeroChangeRequests as $request)
-                            <tr>
-                                <td>
-                                    <a href="#" data-target="#view_request{{$request->id}}" data-toggle="modal" class="btn btn-sm btn-info"><i class="fa fa-eye"></i></a>
-                                </td>
-                                <td>DICR-{{str_pad($request->id, 5, '0', STR_PAD_LEFT)}}</td>
-                                <td>{{date('M d Y', strtotime($request->created_at))}}</td>
-                                <td><small>
-                                    {{$request->control_code}} Rev. {{$request->revision}}<br>
-                                    {{$request->title}} <br>
-                                    {{$request->type_of_document}}
-                                </small></td>
-                                <td>{{optional($request->user)->name ?? 'N/A'}}</td>
                                 <td>{{$request->request_type}}</td>
                             </tr>
                             @endforeach
@@ -234,6 +217,49 @@
                 </div>
             </div>
         </div>
+
+         <div class="col-lg-6">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5>For Pre-Assessment Requests</h5>
+                </div>
+                <div class="ibox-content">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered table-hover tables" >
+                            <thead>
+                                <tr>
+                                    <th>Actions</th>
+                                    <th>Reference Number</th>
+                                    <th>Date Requested</th>
+                                    <th>Document</th>
+                                    <th>Requested By</th>
+                                    <th>Request Type</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($pendingLevelZeroChangeRequests as $request)
+                                    <tr>
+                                        <td>
+                                            <a href="#" data-target="#view_request{{$request->id}}" data-toggle="modal" class="btn btn-sm btn-info"><i class="fa fa-eye"></i></a>
+                                        </td>
+                                        <td>DICR-{{str_pad($request->id, 5, '0', STR_PAD_LEFT)}}</td>
+                                        <td>{{date('M d Y', strtotime($request->created_at))}}</td>
+                                        <td><small>
+                                            {{$request->control_code}} Rev. {{$request->revision}}<br>
+                                            {{$request->title}} <br>
+                                            {{$request->type_of_document}}
+                                        </small></td>
+                                        <td>{{optional($request->user)->name ?? 'N/A'}}</td>
+                                        <td>{{$request->request_type}}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+         </div>
     </div>
 </div>
 @foreach ($visiblePrr as $request)
@@ -320,6 +346,42 @@ $request = $copy_approval->copy_request;
 
         });
 
+    });
+
+    $(document).on('click', '.open-change-request-actions', function () {
+        var $sourceModal = $(this).closest('.modal');
+        var $actionModal = $($(this).data('target'));
+        var sourceModalId = $sourceModal.attr('id');
+
+        $actionModal.data('source-modal-id', sourceModalId);
+        $actionModal.data('submission-action', null);
+        $sourceModal.find('input[name="submission_action"]').val('');
+        $sourceModal.one('hidden.bs.modal', function () {
+            $actionModal.modal('show');
+        });
+        $sourceModal.modal('hide');
+    });
+
+    $(document).on('click', '.change-request-action-choice', function () {
+        var $actionModal = $(this).closest('.modal');
+        $actionModal.data('submission-action', $(this).data('submission-action'));
+        $actionModal.one('hidden.bs.modal', function () {
+            var sourceModalId = $actionModal.data('source-modal-id');
+            var submissionAction = $actionModal.data('submission-action');
+            var $sourceModal = $('#' + sourceModalId);
+
+            if (submissionAction) {
+                $sourceModal.one('shown.bs.modal', function () {
+                    var $form = $sourceModal.find('form[id^="edit-change-request-"]');
+                    $form.find('input[name="submission_action"]').val(submissionAction);
+                    $form.find('.change-request-form-submit').trigger('click');
+                    $actionModal.data('submission-action', null);
+                });
+            }
+
+            $sourceModal.modal('show');
+        });
+        $actionModal.modal('hide');
     });
 
 </script>
