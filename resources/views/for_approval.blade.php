@@ -247,7 +247,8 @@
                                                 <a href="#" data-target="#view_request{{ $request->id }}" data-toggle="modal" class="btn btn-sm btn-info"><i class="fa fa-eye"></i></a>
                                             @endif
                                         </td>
-                                        <td>DICR-{{str_pad($request->id, 5, '0', STR_PAD_LEFT)}}</td>
+                                        {{-- <td>DICR-{{str_pad($request->id, 5, '0', STR_PAD_LEFT)}}</td> --}}
+                                        <td>{{$request->process_review_id}}</td>
                                         <td>{{date('M d Y', strtotime($request->created_at))}}</td>
                                         <td><small>
                                             {{$request->control_code}} Rev. {{$request->revision}}<br>
