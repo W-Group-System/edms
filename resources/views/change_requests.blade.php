@@ -132,6 +132,7 @@
                                     
                                     <th>Actions</th>
                                     <th>Reference No.</th>
+                                    <th>QPRR Reference No.</th>
                                     <th>Request Type</th>
                                     <th>Date Requested</th>
                                     <th>Code</th>
@@ -289,6 +290,9 @@
                                             @if(optional($request->preAssessment)->status != "Pending")
                                             DICR-{{str_pad($request->id, 5, '0', STR_PAD_LEFT)}}
                                             @endif
+                                        </td>
+                                        <td>
+                                            {{$request->process_review_id ?? 'N/A'}}
                                         </td>
                                         <td>{{$request->request_type}}</td>
                                         <td>{{date('Y-m-d',strtotime($request->created_at))}}</td>
