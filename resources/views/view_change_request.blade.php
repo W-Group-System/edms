@@ -1,5 +1,10 @@
 <div class="modal change-request-modal" id="view_request{{$request->id}}" tabindex="-1" role="dialog"  >
     @php
+        $displayValue = function ($value) {
+            $value = trim((string) ($value ?? ''));
+            return $value !== '' ? $value : 'N/A';
+        };
+
         $canEditProcessReviewRequest = in_array($request->request_type, ['New', 'Revision'])
             && $request->process_review_id != null
             && isset($editableProcessReviewFields)
@@ -13,7 +18,7 @@
                         @if(optional($request->preAssessment)->status == "Pending") 
                             (Pre-Assessment) 
                         @else 
-                            ({{$request->status}})
+                            ({{ $displayValue($request->status) }})
                         @endif
                     </h5>
                 </div>
@@ -36,6 +41,8 @@
                                 <p class="form-control-static">
                                     @if(optional($request->preAssessment)->status != "Pending")
                                         <b>DICR-{{ str_pad($request->id, 5, '0', STR_PAD_LEFT) }}</b>
+                                    @else
+                                        N/A
                                     @endif
                                 </p>
                             </div>
@@ -46,7 +53,7 @@
                                 @if($canEditProcessReviewRequest)
                                     <input type="text" name="type_of_document" class="form-control" value="{{ $request->type_of_document }}" required>
                                 @else
-                                    <p class="form-control-static">{{ $request->type_of_document }}</p>
+                                    <p class="form-control-static">{{ $displayValue($request->type_of_document) }}</p>
                                 @endif
                             </div>
                         </div>
@@ -58,6 +65,8 @@
                                         <a href="{{ route('process-review', ['reference_num' => $request->process_review_id]) }}">
                                             <b>{{ $request->process_review_id }}</b>
                                         </a>
+                                    @else
+                                        N/A
                                     @endif
                                 </p>
                             </div>
@@ -68,7 +77,7 @@
                                 @if($canEditProcessReviewRequest)
                                     <input type="text" name="classification" class="form-control" value="{{ $request->classification }}" required>
                                 @else
-                                    <p class="form-control-static">{{ $request->classification }}</p>
+                                    <p class="form-control-static">{{ $displayValue($request->classification) }}</p>
                                 @endif
                             </div>
                         </div>
@@ -123,7 +132,7 @@
                             <div class='col-md-6' @if($canEditProcessReviewRequest) id="control-code-fields-{{ $request->id }}" style="{{ $request->request_type == 'New' ? 'display: none;' : '' }}" @endif>
                                 <div class="form-group">
                                     <label class="control-label">Control Code / Revision</label>
-                                    <p class="form-control-static">{{ $request->control_code }} / {{ $request->revision }}</p>
+                                    <p class="form-control-static">{{ $displayValue($request->control_code) }} / {{ $displayValue($request->revision) }}</p>
                                 </div>
                             </div>
                         @endif
@@ -133,7 +142,7 @@
                                 @if($canEditProcessReviewRequest)
                                     <input type="text" name="title" class="form-control" value="{{ $request->title }}" required>
                                 @else
-                                    <p class="form-control-static">{{ $request->title }}</p>
+                                    <p class="form-control-static">{{ $displayValue($request->title) }}</p>
                                 @endif
                             </div>
                         </div>
@@ -142,13 +151,13 @@
                         <div class='col-md-6'>
                             <div class="form-group">
                                 <label class="control-label">Requested By</label>
-                                <p class="form-control-static">{{ optional($request->user)->name }}</p>
+                                <p class="form-control-static">{{ $displayValue(optional($request->user)->name) }}</p>
                             </div>
                         </div>
                         <div class='col-md-6'>
                             <div class="form-group">
                                 <label class="control-label">Date Requested</label>
-                                <p class="form-control-static">{{ date('M d, Y', strtotime($request->created_at)) }}</p>
+                                <p class="form-control-static">{{ $displayValue($request->created_at ? date('M d, Y', strtotime($request->created_at)) : null) }}</p>
                             </div>
                         </div>
                     </div>
@@ -173,7 +182,7 @@
                                         @endforeach
                                     </select>
                                 @else
-                                    <p class="form-control-static">{{ $request->request_type }}</p>
+                                    <p class="form-control-static">{{ $displayValue($request->request_type) }}</p>
                                 @endif
                             </div>
                         </div>
@@ -196,7 +205,11 @@
                                             @endforeach
                                         </select>
                                     @else
-                                        <p class="form-control-static">{{ $reasonForChangesOptions[$request->reason_for_changes] ?? $request->reason_for_changes }}</p>
+                                        @php
+                                            $reasonForChanges = $reasonForChangesOptions[$request->reason_for_changes]
+                                                ?? $request->reason_for_changes;
+                                        @endphp
+                                        <p class="form-control-static">{{ $displayValue($reasonForChanges) }}</p>
                                     @endif
                                 </div>
                             </div>
@@ -216,7 +229,7 @@
                                     @if($canEditProcessReviewRequest)
                                         <textarea name="description" rows="5" class="form-control" required>{{ $request->change_request }}</textarea>
                                     @else
-                                        {!!nl2br(e($request->change_request))!!}
+                                        {!! nl2br(e($displayValue($request->change_request))) !!}
                                     @endif
                                 </div>
                             </div>
@@ -261,7 +274,7 @@
                                         From (Indicate clause)
                                     </div>
                                     <div class="panel-body">
-                                        {!! nl2br(e($request->indicate_clause)) !!}
+                                        {!! nl2br(e($displayValue($request->indicate_clause))) !!}
                                     </div>
                                 </div>
                             </div>
@@ -271,7 +284,7 @@
                                         To (Indicate the changes)
                                     </div>
                                     <div class="panel-body">
-                                        {!! nl2br(e($request->indicate_changes)) !!}
+                                    {!! nl2br(e($displayValue($request->indicate_changes))) !!}
                                     </div>
                                 </div>
                             </div>
@@ -304,24 +317,19 @@
                             @if(optional($request->preAssessment)->status == "Pending")
                                 <div class='row'>
                                     <div class='col-md-3 border border-primary border-top-bottom border-left-right'>
-                                        {{optional(optional($request->preAssessment->approvers)->user)->name }}
+                                        {{ $displayValue(optional(optional($request->preAssessment->approvers)->user)->name) }}
                                     </div>
                                     <div class='col-md-3 border border-primary border-top-bottom border-left-right'>
-                                        {{optional($request->preAssessment->approvers)->status}}
+                                        {{ $displayValue(optional($request->preAssessment->approvers)->status) }}
                                     </div>
                                     <div class='col-md-2 border border-primary border-top-bottom border-left-right'>
-                                        {{-- @if($approver->start_date != null){{$approver->start_date}}@endif &nbsp; --}}
-                                        @if(optional($request->preAssessment->approvers)->start_date != null) {{optional($request->preAssessment->approvers)->start_date}} @endif &nbsp;
+                                        {{ $displayValue(optional($request->preAssessment->approvers)->start_date) }}
                                     </div>
                                     <div class='col-md-2 border border-primary border-top-bottom border-left-right'>
-                                        {{-- @if($approver->status != "Waiting" && $approver->status != "Pending")
-                                            {{date('Y-m-d',strtotime($approver->updated_at))}}
-                                        @endif --}}
-                                        &nbsp;
+                                        N/A
                                     </div>
                                     <div class='col-md-2 border border-primary border-top-bottom border-left-right'>
-                                        {{-- {!! nl2br(e($approver->remarks))!!}&nbsp; --}}
-                                        &nbsp;
+                                        N/A
                                     </div>
                                 </div>
                             @else 
@@ -330,22 +338,24 @@
                             
                                             <div class='row'>
                                                 <div class='col-md-3 border border-primary border-top-bottom border-left-right'>
-                                                    {{$approver->user->name}}
+                                                    {{ $displayValue(optional($approver->user)->name) }}
                                                 </div>
                                                 <div class='col-md-3 border border-primary border-top-bottom border-left-right'>
-                                                    {{$approver->status}}
+                                                    {{ $displayValue($approver->status) }}
                                                 </div>
                                                 <div class='col-md-2 border border-primary border-top-bottom border-left-right'>
-                                                    @if($approver->start_date != null){{$approver->start_date}}@endif &nbsp;
+                                                    {{ $displayValue($approver->start_date) }}
                                                 </div>
                                                 <div class='col-md-2 border border-primary border-top-bottom border-left-right'>
                                                     {{-- @if($approver->status != "Waiting"){{date('Y-m-d',strtotime($approver->updated_at))}}@endif &nbsp; --}}
                                                     @if($approver->status != "Waiting" && $approver->status != "Pending")
-                                                        {{date('Y-m-d',strtotime($approver->updated_at))}}
+                                                        {{ $displayValue($approver->updated_at ? date('Y-m-d', strtotime($approver->updated_at)) : null) }}
+                                                    @else
+                                                        N/A
                                                     @endif
                                                 </div>
                                                 <div class='col-md-2 border border-primary border-top-bottom border-left-right'>
-                                                    {!! nl2br(e($approver->remarks))!!}&nbsp;
+                                                    {!! nl2br(e($displayValue($approver->remarks))) !!}
                                                 </div>
                                             </div>
                                 
