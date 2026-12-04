@@ -19,72 +19,47 @@
                     <div class="row">
                         <div class="col-lg-6">
                             {{-- Effective Date : {{$pa->effective_date}} --}}
-                            QPRR Reference Number:
-                            @if(!empty($pa->process_review_id))
-                                <a href="{{ route('process-review', ['reference_num' => $pa->process_review_id]) }}">
-                                    <b>{{ $pa->process_review_id }}</b>
-                                </a>
-                            @else
-                                <b>N/A</b>
-                            @endif 
                         </div>
                         <div class="col-lg-6">
                             Type of Document : {{$pa->type_of_document}}
                         </div>
                         @if($pa->request_type != 'Obsolete')
                         <div class="col-lg-6">
-                            Draft Link :
-                            @if(!empty($pa->link_draft))
-                                <a href="{{$pa->link_draft}}" target="_blank">Draft Link</a>
-                            @else
-                                N/A
-                            @endif
+                            Draft Link : <a href="{{$pa->link_draft}}" target="_blank">Draft Link</a>
                         </div>
                         @endif
                         @if($pa->original_attachment_pdf != null)
                             <div class="col-lg-6">
                                 Original PDF Link : <a href='{{url($pa->original_attachment_pdf."?page=hsn#toolbar=0")}}' target="_blank">Link</a> <br>
                             </div>
-                        @else
-                            <div class="col-lg-6">
-                                Original PDF Link : N/A <br>
-                            </div>
                         @endif
                         @if($pa->supporting_documents != null)
                         <div class="col-lg-6">
                             Supporting Documents : <a href="{{url($pa->supporting_documents)}}" target="_blank">Link</a>
-                        </div>
-                        @else
-                        <div class="col-lg-6">
-                            Supporting Documents : N/A
                         </div>
                         @endif
                     </div>
                     <hr>
                     <div class="row">
                         <div class="col-lg-6">
-                            Control Code : {{$pa->control_code}}
-                        </div>
-                        <div class="col-lg-6">
                             Title : {{$pa->title}}
                         </div>
-                        {{-- <div class="col-lg-6">
-                            &nbsp;
-                        </div> --}}
                         <div class="col-lg-6">
-                            Date Requested : {{date('M d, Y', strtotime($pa->created_at))}}
+                            &nbsp;
                         </div>
                         <div class="col-lg-6">
                             Requested By : {{$pa->user->name}} 
                         </div>
-                       
+                        <div class="col-lg-6">
+                            Date Requested : {{date('M d, Y', strtotime($pa->created_at))}}
+                        </div>
                     </div>
                     <hr>
-                    <div class="row ">
+                    <div class="row">
                         <div class="col-lg-12">
                             Request Type : <strong>{{$pa->request_type}}</strong> <br>
                             Reason for changes : <strong>{{$pa->reason_for_changes}}</strong>
-                            <div class="panel panel-primary  m-t-sm">
+                            <div class="panel panel-primary">
                                 <div class="panel-heading">
                                     @if($pa->request_type != "Revision")
                                         Descriptions/Remarks
@@ -97,7 +72,7 @@
                                 </div>
                             </div>
                             @if($pa->request_type == "Revision")
-                            <div class='row'>
+                            <div class='row '>
                                 <div class='col-md-6 '>
                                     <div class="panel panel-primary">
                                         <div class="panel-heading">

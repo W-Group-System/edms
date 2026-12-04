@@ -123,6 +123,7 @@
                                 @foreach($pre_assessment as $pa)
                                     @php
                                         $targetDate = date('Y-m-d', strtotime('+10 days', strtotime($pa->created_at)));
+                                        $hasProcessReviewId = trim((string) $pa->process_review_id) !== '';
                                     @endphp
                                     <tr>
                                         
@@ -140,26 +141,28 @@
                                         <td>{{$pa->type_of_document}}</td>
                                         <td>{{$pa->user->name}}</td>
                                         <td> 
-                                            @if($pa->status == "Pending")
-                                                @if($targetDate < date('Y-m-d'))
-                                                    @php
-                                                        $delayed++;
-                                                    @endphp
-                                                    <span class='label label-danger'>
-                                                        Delayed - 
+                                            @if($pa->status != "Waiting" || $hasProcessReviewId)
+                                                @if($pa->status == "Pending")
+                                                    @if($targetDate < date('Y-m-d'))
+                                                        @php
+                                                            $delayed++;
+                                                        @endphp
+                                                        <span class='label label-danger'>
+                                                            Delayed -
+                                                    @else
+                                                        <span class='label label-success'>
+                                                    @endif
+                                                @elseif($pa->status ==  "Approved")
+                                                    <span class='label label-info'>
+                                                @elseif($pa->status == "Declined")
+                                                    <span class='label label-warning'>
+                                                @elseif($pa->status == "Pre-Assessment Returned")
+                                                    <span class='label label-warning'>
                                                 @else
                                                     <span class='label label-success'>
                                                 @endif
-                                            @elseif($pa->status ==  "Approved")
-                                                <span class='label label-info'>    
-                                            @elseif($pa->status ==  "Declined")
-                                                <span class='label label-warning'>
-                                            @elseif($pa->status ==  "Pre-Assessment Returned")
-                                                <span class='label label-warning'>
-                                            @else
-                                                <span class='label label-success'>
+                                                {{$pa->status}}</span>
                                             @endif
-                                            {{$pa->status}}</span>  
                                         </td>
                                     </tr>
                                     @include('view_pre_assessment')

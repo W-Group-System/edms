@@ -74,11 +74,7 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="control-label">Classification</label>
-                                @if($canEditProcessReviewRequest)
-                                    <input type="text" name="classification" class="form-control" value="{{ $request->classification }}" required>
-                                @else
-                                    <p class="form-control-static">{{ $displayValue($request->classification) }}</p>
-                                @endif
+                                <p class="form-control-static">{{ $displayValue($request->classification) }}</p>
                             </div>
                         </div>
                     </div>

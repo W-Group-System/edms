@@ -241,8 +241,17 @@ class PreAssessmentController extends Controller
 
                 if($approver->level == 1)
                 {
-                    $requestApprover->status = "Waiting";
-                    $requestApprover->start_date = date('Y-m-d');
+                    $processReviewId = $changeRequest->process_review_id;
+
+                    if ($processReviewId === null || trim((string) $processReviewId) === '')
+                    {
+                        $requestApprover->status = "Pending";
+                        $requestApprover->start_date = date('Y-m-d');
+                    }
+                    else
+                    {
+                        $requestApprover->status = "Waiting";
+                    }
                 }
                 else
                 {
