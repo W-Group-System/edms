@@ -57,7 +57,7 @@ class RequestController extends Controller
 
             $request->validate([
                 'type_of_document' => 'required|string|max:255',
-                'classification' => 'required|string|max:255',
+                'classification' => 'nullable|string|max:255',
                 'effective_date' => 'nullable|date',
                 'request_type' => 'required|in:New,Revision,Obsolete',
                 'title' => 'required|string|max:255',
