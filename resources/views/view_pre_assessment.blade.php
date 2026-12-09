@@ -25,15 +25,13 @@
                             @endif
                             
                             <div>
-                                Type of Document : {{trim((string) ($pa->type_of_document ?? '')) !== '' ? $pa->type_of_document : 'N/A'}}
+                                Type of Document : {{trim((string) ($pa->type_of_document ?? ''))}}
                             </div>
                             @if($pa->request_type != 'Obsolete')
                             <div>
                                 Draft Link :
                                 @if(trim((string) ($pa->link_draft ?? '')) !== '')
                                     <a href="{{$pa->link_draft}}" target="_blank">Draft Link</a>
-                                @else
-                                    N/A
                                 @endif
                             </div>
                             @endif
@@ -48,7 +46,7 @@
                             </div>
                             @else
                             <div>
-                                Supporting Documents : N/A
+                                Supporting Documents :
                             </div>
                             @endif
                             

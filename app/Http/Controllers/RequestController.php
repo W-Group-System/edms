@@ -1245,6 +1245,15 @@ class RequestController extends Controller
         })
         ->orderBy('level','asc')->first();
         $copyRequest = ChangeRequest::findOrfail($copyRequestApprover->change_request_id);
+        $remainingApprovers = RequestApprover::where('change_request_id', $copyRequestApprover->change_request_id)
+            ->where('id', '!=', $copyRequestApprover->id)
+            ->whereIn('status', ['Waiting', 'Pending', 'Returned'])
+            ->orderBy('level', 'asc')
+            ->get();
+        $highestApproverLevel = (int) RequestApprover::where('change_request_id', $copyRequestApprover->change_request_id)
+            ->max('level');
+        $isFinalApprover = $remainingApprovers->isEmpty()
+            && (int) $copyRequestApprover->level >= $highestApproverLevel;
 
         
         if($request->action == "Approved")
@@ -1288,7 +1297,7 @@ class RequestController extends Controller
                     // $copyRequest->department_head_approved = Carbon::now();
                     $copyRequest->save();            
             }
-            if($copyApprover == null)
+            if($isFinalApprover)
             {
                 if($copyRequest->request_type == "Revision")
                 {
@@ -1421,14 +1430,28 @@ class RequestController extends Controller
             }
             else
             {
-                $copyApprover->start_date = date('Y-m-d');
-                $copyApprover->status = "Pending";
-                $copyApprover->save();
-                $copyRequest->level = $copyRequest->level+1;
+                $copyApprover = $remainingApprovers->first();
+
+                if ($copyApprover == null) {
+                    $copyApprover = RequestApprover::where('change_request_id', $copyRequestApprover->change_request_id)
+                        ->where('level', '>', (int) $copyRequestApprover->level)
+                        ->whereIn('status', ['Waiting', 'Pending', 'Returned'])
+                        ->orderBy('level', 'asc')
+                        ->first();
+                }
+
+                if ($copyApprover != null) {
+                    $copyApprover->start_date = date('Y-m-d');
+                    $copyApprover->status = "Pending";
+                    $copyApprover->save();
+                    $copyRequest->level = (int) $copyApprover->level;
+                }
                 $copyRequest->save();
 
-                $nextApproverNotif = User::where('id',$copyApprover->user_id)->first();
-                $nextApproverNotif->notify(new ForApproval($copyRequest,"DICR-","Document Information Change Request"));
+                if ($copyApprover != null) {
+                    $nextApproverNotif = User::where('id',$copyApprover->user_id)->first();
+                    $nextApproverNotif->notify(new ForApproval($copyRequest,"DICR-","Document Information Change Request"));
+                }
             }
 
             if ($copyRequest->status == "Approved")

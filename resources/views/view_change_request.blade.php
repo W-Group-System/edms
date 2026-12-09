@@ -2,7 +2,7 @@
     @php
         $displayValue = function ($value) {
             $value = trim((string) ($value ?? ''));
-            return $value !== '' ? $value : 'N/A';
+            return $value;
         };
 
         $canEditProcessReviewRequest = in_array($request->request_type, ['New', 'Revision'])
@@ -41,8 +41,6 @@
                                 <p class="form-control-static">
                                     @if(optional($request->preAssessment)->status != "Pending")
                                         <b>DICR-{{ str_pad($request->id, 5, '0', STR_PAD_LEFT) }}</b>
-                                    @else
-                                        N/A
                                     @endif
                                 </p>
                             </div>
@@ -65,8 +63,6 @@
                                         <a href="{{ route('process-review', ['reference_num' => $request->process_review_id]) }}">
                                             <b>{{ $request->process_review_id }}</b>
                                         </a>
-                                    @else
-                                        N/A
                                     @endif
                                 </p>
                             </div>
@@ -87,8 +83,6 @@
                                         <input type="text" id="draft-link-{{ $request->id }}" name="link_draft" class="form-control" value="{{ $request->link_draft }}" required>
                                     @elseif($request->link_draft)
                                         <p class="form-control-static"><a href="{{ $request->link_draft }}" target="_blank">Draft Link</a></p>
-                                    @else
-                                        <p class="form-control-static">N/A</p>
                                     @endif
                                 </div>
                             @endif
@@ -116,8 +110,6 @@
                                     <p class="form-control-static">
                                         <a href="{{ url($request->supporting_documents) }}" target="_blank">Open document</a>
                                     </p>
-                                @else
-                                    <p class="form-control-static">N/A</p>
                                 @endif
                             </div>
                         </div>
@@ -322,10 +314,8 @@
                                         {{ $displayValue(optional($request->preAssessment->approvers)->start_date) }}
                                     </div>
                                     <div class='col-md-2 border border-primary border-top-bottom border-left-right'>
-                                        N/A
                                     </div>
                                     <div class='col-md-2 border border-primary border-top-bottom border-left-right'>
-                                        N/A
                                     </div>
                                 </div>
                             @else 
@@ -346,8 +336,6 @@
                                                     {{-- @if($approver->status != "Waiting"){{date('Y-m-d',strtotime($approver->updated_at))}}@endif &nbsp; --}}
                                                     @if($approver->status != "Waiting" && $approver->status != "Pending")
                                                         {{ $displayValue($approver->updated_at ? date('Y-m-d', strtotime($approver->updated_at)) : null) }}
-                                                    @else
-                                                        N/A
                                                     @endif
                                                 </div>
                                                 <div class='col-md-2 border border-primary border-top-bottom border-left-right'>
