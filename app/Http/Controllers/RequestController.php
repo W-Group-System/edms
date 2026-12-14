@@ -50,22 +50,32 @@ class RequestController extends Controller
     {
         $req = ChangeRequest::findOrfail($id);
 
-        if ($req->process_review_id !== null) {
-            if ((int) $req->user_id !== (int) auth()->id()) {
+        if (trim((string) $req->process_review_id) !== '') {
+            $user = auth()->user();
+            $isOwner = (int) $req->user_id === (int) $user->id;
+            $isPendingRevision = $req->status === 'Pending' && $req->request_type === 'Revision';
+            $isAdminEditor = $user->role === 'Administrator' && $isPendingRevision;
+            $isAssignedDco = $user->role === 'Document Control Officer'
+                && $isPendingRevision
+                && DepartmentDco::where('department_id', $req->department_id)
+                    ->where('user_id', $user->id)
+                    ->exists();
+
+            if (!$isOwner && !$isAdminEditor && !$isAssignedDco) {
                 abort(403);
             }
 
-            $request->validate([
-                'type_of_document' => 'required|string|max:255',
-                'classification' => 'nullable|string|max:255',
-                'effective_date' => 'nullable|date',
-                'request_type' => 'required|in:New,Revision,Obsolete',
-                'title' => 'required|string|max:255',
-                'link_draft' => 'required_if:request_type,New,Revision|nullable|string|max:255',
-                'reason_for_changes' => 'required|string|max:255',
+            $validated = $request->validate([
+                'type_of_document' => 'sometimes|required|string|max:255',
+                'classification' => 'sometimes|nullable|string|max:255',
+                'effective_date' => 'sometimes|nullable|date',
+                'request_type' => 'sometimes|required|in:New,Revision,Obsolete',
+                'title' => 'sometimes|required|string|max:255',
+                'link_draft' => 'sometimes|required_if:request_type,New,Revision|nullable|string|max:255',
+                'reason_for_changes' => 'sometimes|required|string|max:255',
                 'description' => 'required|string',
-                'from_clause' => 'required_if:request_type,Revision|nullable|string',
-                'to_changes' => 'required_if:request_type,Revision|nullable|string',
+                'from_clause' => 'sometimes|required_if:request_type,Revision|nullable|string',
+                'to_changes' => 'sometimes|required_if:request_type,Revision|nullable|string',
                 'submission_action' => 'nullable|in:save,submit',
                 'original_attachment_pdf' => 'nullable|file|mimes:pdf|max:10240',
                 'original_attachment_soft_copy' => 'nullable|file|mimes:doc,docx,xls,xlsx,ppt,pptx,csv,rtf,odt,ods,odp|max:20480',
@@ -75,21 +85,23 @@ class RequestController extends Controller
                 'fillable_copy' => 'nullable|file|mimes:pdf|max:10240',
             ]);
 
-            $req->type_of_document = $request->type_of_document;
-            $req->classification = $request->classification;
-            $req->effective_date = $request->effective_date;
-            $req->request_type = $request->request_type;
-            $req->title = $request->title;
-            $req->link_draft = $request->has('link_draft') ? $request->link_draft : $req->link_draft;
-            $req->reason_for_changes = $request->reason_for_changes;
-            $req->change_request = $request->description;
+            foreach (['type_of_document', 'classification', 'effective_date', 'request_type', 'title', 'link_draft', 'reason_for_changes'] as $attribute) {
+                if (array_key_exists($attribute, $validated)) {
+                    $req->{$attribute} = $validated[$attribute];
+                }
+            }
+            $req->change_request = $validated['description'];
 
-            if ($request->request_type === 'Revision') {
-                $req->indicate_clause = $request->from_clause;
-                $req->indicate_changes = $request->to_changes;
-            } else {
+            if (array_key_exists('request_type', $validated) && $req->request_type !== 'Revision') {
                 $req->indicate_clause = null;
                 $req->indicate_changes = null;
+            } else {
+                if (array_key_exists('from_clause', $validated)) {
+                    $req->indicate_clause = $validated['from_clause'];
+                }
+                if (array_key_exists('to_changes', $validated)) {
+                    $req->indicate_changes = $validated['to_changes'];
+                }
             }
 
             $uploads = [
