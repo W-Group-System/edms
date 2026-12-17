@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Schema;
@@ -8,15 +9,19 @@ class AddClassificationToPreAssessmentsTable extends Migration
 {
     public function up()
     {
-        Schema::table('pre_assessments', function (Blueprint $table) {
-            $table->string('classification')->nullable();
-        });
+        if (!Schema::hasColumn('pre_assessments', 'classification')) {
+            Schema::table('pre_assessments', function (Blueprint $table) {
+                $table->string('classification')->nullable();
+            });
+        }
     }
 
     public function down()
     {
-        Schema::table('pre_assessments', function (Blueprint $table) {
-            $table->dropColumn('classification');
-        });
+        if (Schema::hasColumn('pre_assessments', 'classification')) {
+            Schema::table('pre_assessments', function (Blueprint $table) {
+                $table->dropColumn('classification');
+            });
+        }
     }
 }

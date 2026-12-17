@@ -25,6 +25,7 @@ class ProcessReviewRequest extends Model
         'document_description',
         'reason_of_request',
         'supporting_documents',
+        'original_attachment_pdf',
         'link_draft',
         'remarks',
         'status',

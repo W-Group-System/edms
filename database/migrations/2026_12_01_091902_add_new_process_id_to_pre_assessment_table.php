@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Schema;
@@ -13,10 +14,11 @@ class AddNewProcessIdToPreAssessmentTable extends Migration
      */
     public function up()
     {
-        Schema::table('pre_assessments', function (Blueprint $table) {
-            //
-            $table->string('process_review_id')->nullable()->after('id');
-        });
+        if (!Schema::hasColumn('pre_assessments', 'process_review_id')) {
+            Schema::table('pre_assessments', function (Blueprint $table) {
+                $table->string('process_review_id')->nullable()->after('id');
+            });
+        }
     }
 
     /**
@@ -26,9 +28,10 @@ class AddNewProcessIdToPreAssessmentTable extends Migration
      */
     public function down()
     {
-        Schema::table('pre_assessments', function (Blueprint $table) {
-            //
-            $table->string('process_review_id')->nullable()->after('id');
-        });
+        if (Schema::hasColumn('pre_assessments', 'process_review_id')) {
+            Schema::table('pre_assessments', function (Blueprint $table) {
+                $table->dropColumn('process_review_id');
+            });
+        }
     }
 }

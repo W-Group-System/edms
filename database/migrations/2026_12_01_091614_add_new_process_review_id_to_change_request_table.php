@@ -13,10 +13,11 @@ class AddNewProcessReviewIdToChangeRequestTable extends Migration
      */
     public function up()
     {
-        Schema::table('change_requests', function (Blueprint $table) {
-            //
-            $table->string('process_review_id')->nullable()->after('id');
-        });
+        if (!Schema::hasColumn('change_requests', 'process_review_id')) {
+            Schema::table('change_requests', function (Blueprint $table) {
+                $table->string('process_review_id')->nullable()->after('id');
+            });
+        }
     }
 
     /**
@@ -26,9 +27,10 @@ class AddNewProcessReviewIdToChangeRequestTable extends Migration
      */
     public function down()
     {
-        Schema::table('change_requests', function (Blueprint $table) {
-            //
-            $table->string('process_review_id')->nullable()->after('id');
-        });
+        if (Schema::hasColumn('change_requests', 'process_review_id')) {
+            Schema::table('change_requests', function (Blueprint $table) {
+                $table->dropColumn('process_review_id');
+            });
+        }
     }
 }

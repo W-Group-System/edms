@@ -12,6 +12,7 @@ use App\User;
 use App\Company;
 use App\Department;
 use App\DocumentType;
+use App\DocumentAttachment;
 use App\DepartmentApprover;
 use App\DepartmentDco;
 use App\ProcessReviewRequest;
@@ -158,6 +159,11 @@ class ProcessReviewController extends Controller
                         ->withInput();
                 }
             }
+            $originalPdf = $selectedDocument
+                ? DocumentAttachment::where('document_id', $selectedDocument->id)
+                    ->where('type', 'pdf_copy')
+                    ->first()
+                : null;
 
             $prr = new ProcessReviewRequest;
             $prr->company_id = $request->company;
@@ -165,6 +171,7 @@ class ProcessReviewController extends Controller
             $prr->user_id = auth()->id();
             $prr->document_id = $selectedDocument ? $selectedDocument->id : null;
             $prr->control_code = $selectedDocument ? $selectedDocument->control_code : null;
+            $prr->original_attachment_pdf = $originalPdf ? $originalPdf->attachment : null;
             $prr->type_of_request = $request->type_of_request;
             $prr->type_of_document = $request->category;
             $prr->document_title = $request->title;
@@ -273,11 +280,17 @@ class ProcessReviewController extends Controller
                         ->withInput();
                 }
             }
+            $originalPdf = $selectedDocument
+                ? DocumentAttachment::where('document_id', $selectedDocument->id)
+                    ->where('type', 'pdf_copy')
+                    ->first()
+                : null;
 
             $prr->company_id = $request->company;
             $prr->department_id = $request->department;
             $prr->document_id = $selectedDocument ? $selectedDocument->id : null;
             $prr->control_code = $selectedDocument ? $selectedDocument->control_code : null;
+            $prr->original_attachment_pdf = $originalPdf ? $originalPdf->attachment : null;
             $prr->type_of_request = $request->type_of_request;
             $prr->type_of_document = $request->category;
             $prr->document_title = $request->title;
@@ -498,6 +511,7 @@ class ProcessReviewController extends Controller
                         $preAssessment->change_request = $prr->document_description;
                         $preAssessment->reason_for_changes = $prr->reason_of_request;
                         // $preAssessment->link_draft = $prr->link_draft;
+                        $preAssessment->original_attachment_pdf = $prr->original_attachment_pdf;
                         $preAssessment->supporting_documents = $prr->supporting_documents;
                         $preAssessment->status = 'Pending';
                         if (!$preAssessment->save()) {
@@ -520,6 +534,7 @@ class ProcessReviewController extends Controller
                         $changeRequest->change_request = $prr->document_description;
                         $changeRequest->reason_for_changes = $prr->reason_of_request;
                         // $changeRequest->link_draft = $prr->link_draft;
+                        $changeRequest->original_attachment_pdf = $prr->original_attachment_pdf;
                         $changeRequest->supporting_documents = $prr->supporting_documents;
                         $changeRequest->status = 'Pending';
                         $changeRequest->level = 0;
