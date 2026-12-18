@@ -13,11 +13,11 @@ class AddNewColumnToProcessReviewRequestsTable extends Migration
      */
     public function up()
     {
-        Schema::table('process_review_requests', function (Blueprint $table) {
-            //
-
-            $table->string('original_attachment_pdf')->nullable()->after('report_attachment');
-        });
+        if(!Schema::hasColumn('process_review_requests', 'original_attachment_pdf')) {
+            Schema::table('process_review_requests', function (Blueprint $table) {
+                $table->string('original_attachment_pdf')->nullable()->after('report_attachment');
+            });
+        }
     }
 
     /**
@@ -27,9 +27,12 @@ class AddNewColumnToProcessReviewRequestsTable extends Migration
      */
     public function down()
     {
-        Schema::table('process_review_requests', function (Blueprint $table) {
-            //
-            $table->dropColumn('original_attachment_pdf');
-        });
+        if(Schema::hasColumn('process_review_requests', 'original_attachment_pdf')) {
+            Schema::table('process_review_requests', function (Blueprint $table) {
+                $table->dropColumn('original_attachment_pdf');
+            });
+        }
     }
+
+    
 }
